@@ -2,9 +2,13 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
-const posts = (
-  await getCollection('blog', ({ data }) => import.meta.env.DEV || !data.draft)
-).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+const now = new Date();
+const isVisible = (data: { draft: boolean; pubDate: Date }) =>
+  import.meta.env.DEV || (!data.draft && data.pubDate <= now);
+
+const posts = (await getCollection('blog', ({ data }) => isVisible(data))).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
 
 const formatDate = (d: Date) =>
   d.toLocaleDateString('en-US', {
@@ -32,6 +36,9 @@ const formatDate = (d: Date) =>
         <li class="post-card">
           <div class="post-card-meta">
             {post.data.draft && <span class="series-pill">Draft</span>}
+            {!post.data.draft && post.data.pubDate > now && (
+              <span class="series-pill">Scheduled</span>
+            )}
             {post.data.series && (
               <span class="series-pill">
                 {post.data.series}{post.data.seriesOrder ? ` · Part ${post.data.seriesOrder}` : ''}

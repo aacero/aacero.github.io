@@ -121,6 +121,16 @@ const formatDate = (d: Date) =>
           startOnLoad: false,
           securityLevel: 'strict',
           theme: getTheme(),
+          themeVariables: {
+            fontSize: '15px',
+          },
+          flowchart: {
+            useMaxWidth: true,
+            htmlLabels: true,
+            padding: 14,
+            nodeSpacing: 36,
+            rankSpacing: 42,
+          },
         });
         for (let i = 0; i < sources.length; i++) {
           const { container, src } = sources[i];

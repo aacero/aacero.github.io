@@ -3,8 +3,12 @@ import { getCollection, render } from 'astro:content';
 import BlogPost from '../../layouts/BlogPost.astro';
 
 export async function getStaticPaths() {
+  const now = new Date();
   const posts = (
-    await getCollection('blog', ({ data }) => import.meta.env.DEV || !data.draft)
+    await getCollection(
+      'blog',
+      ({ data }) => import.meta.env.DEV || (!data.draft && data.pubDate <= now)
+    )
   ).sort((a, b) => a.data.pubDate.valueOf() - b.data.pubDate.valueOf());
 
   return posts.map((post, idx) => {

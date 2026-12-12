@@ -3,6 +3,9 @@ name: Deploy Astro site to GitHub Pages
 on:
   push:
     branches: [main]
+  schedule:
+    # Daily 14:00 UTC (09:00 EST / 10:00 EDT) to auto-publish scheduled posts
+    - cron: '0 14 * * *'
   workflow_dispatch:
 
 permissions:
