@@ -1,0 +1,144 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  post: CollectionEntry<'blog'>;
+  readingMinutes: number;
+  seriesPosts: CollectionEntry<'blog'>[];
+  prevPost?: CollectionEntry<'blog'>;
+  nextPost?: CollectionEntry<'blog'>;
+}
+
+const { post, readingMinutes, seriesPosts, prevPost, nextPost } = Astro.props;
+const { title, description, pubDate, updatedDate, tags, series, seriesOrder, repoUrl, heroImage } =
+  post.data;
+
+const formatDate = (d: Date) =>
+  d.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+---
+
+<BaseLayout
+  title={`${title} — Tony Acero`}
+  description={description}
+  ogType="article"
+  pubDate={pubDate}
+  heroImage={heroImage}
+>
+  <article>
+    <header class="post-header">
+      <div class="post-card-meta">
+        {series && (
+          <span class="series-pill">
+            {series}{seriesOrder ? ` · Part ${seriesOrder}` : ''}
+          </span>
+        )}
+        <time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
+        {updatedDate && (
+          <span>Updated {formatDate(updatedDate)}</span>
+        )}
+        <span>{readingMinutes} min read</span>
+        {repoUrl && (
+          <a href={repoUrl}>Companion Repo</a>
+        )}
+      </div>
+
+      <h1>{title}</h1>
+      <p class="post-lead">{description}</p>
+
+      {tags.length > 0 && (
+        <div class="tag-row">
+          {tags.map((tag) => <span class="tag">#{tag}</span>)}
+        </div>
+      )}
+    </header>
+
+    {series && seriesPosts.length > 1 && (
+      <aside class="series-box" aria-label="Series navigation">
+        <p class="series-box-title">Series: {series}</p>
+        <ol>
+          {seriesPosts.map((sp) => (
+            <li>
+              {sp.id === post.id ? (
+                <span class="current">{sp.data.title} (this post)</span>
+              ) : (
+                <a href={`/blog/${sp.id}/`}>{sp.data.title}</a>
+              )}
+            </li>
+          ))}
+        </ol>
+      </aside>
+    )}
+
+    <div class="prose">
+      <slot />
+    </div>
+
+    {(prevPost || nextPost) && (
+      <nav class="post-nav" aria-label="Adjacent posts">
+        {prevPost ? (
+          <a href={`/blog/${prevPost.id}/`}>
+            <small>← Previous</small>
+            <span>{prevPost.data.title}</span>
+          </a>
+        ) : <span />}
+        {nextPost && (
+          <a href={`/blog/${nextPost.id}/`}>
+            <small>Next →</small>
+            <span>{nextPost.data.title}</span>
+          </a>
+        )}
+      </nav>
+    )}
+  </article>
+
+  <script>
+    const blocks = Array.from(document.querySelectorAll('pre[data-language="mermaid"]'));
+    if (blocks.length > 0) {
+      const sources = blocks.map((pre) => {
+        const src = pre.textContent ?? '';
+        const container = document.createElement('div');
+        container.className = 'mermaid-diagram';
+        pre.replaceWith(container);
+        return { container, src };
+      });
+
+      const getTheme = () => {
+        const explicit = document.documentElement.dataset.theme;
+        if (explicit === 'dark') return 'dark';
+        if (explicit === 'light') return 'default';
+        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'default';
+      };
+
+      const renderAll = async () => {
+        const { default: mermaid } = await import('mermaid');
+        mermaid.initialize({
+          startOnLoad: false,
+          securityLevel: 'strict',
+          theme: getTheme(),
+        });
+        for (let i = 0; i < sources.length; i++) {
+          const { container, src } = sources[i];
+          const id = `mermaid-svg-${i}-${Date.now()}`;
+          try {
+            const { svg } = await mermaid.render(id, src);
+            container.innerHTML = svg;
+          } catch (err) {
+            container.textContent = src;
+            console.error('Mermaid render failed:', err);
+          }
+        }
+      };
+
+      renderAll();
+      window.addEventListener('blog-theme-change', () => {
+        renderAll();
+      });
+    }
+  </script>
+</BaseLayout>
