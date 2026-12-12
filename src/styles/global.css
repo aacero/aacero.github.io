@@ -347,6 +347,29 @@ main {
   margin: 1.5rem auto;
 }
 
+.prose figure {
+  margin: 1.75rem 0;
+}
+
+.prose figure.wide-figure {
+  width: min(60rem, calc(100vw - 2.5rem));
+  margin-inline: calc((100% - min(60rem, calc(100vw - 2.5rem))) / 2);
+}
+
+.prose figure img {
+  width: 100%;
+  margin: 0 auto;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.14);
+}
+
+.prose figcaption {
+  margin-top: 0.6rem;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--muted);
+  text-align: center;
+}
+
 .prose hr {
   border: 0;
   border-top: 1px solid var(--border);

@@ -30,9 +30,20 @@ With a single always-on desktop or mini-PC at home running `scid-web` behind `ta
 - **Zero cloud uploads, zero port forwarding:** `scid-web` never binds to a public interface. It listens strictly on `127.0.0.1:8780`, and Tailscale handles private TLS certificates and tailnet authentication.
 - **No subscription, no proprietary lock-in:** Your games stay in standard open SCID5 (`.si5`/`.sg5`/`.sn5`) and PGN files on hardware you own.
 
-<!-- TODO: Drop a screenshot in public/blog/images/scid-web-workbench.png and uncomment:
-![scid-web running against LumbrasGigaBase_OTB with Opening Tree and live Stockfish 19 analysis](/blog/images/scid-web-workbench.png)
--->
+<figure class="wide-figure">
+  <a href="/blog/images/scid-web-workbench.png" target="_blank" rel="noopener">
+    <img
+      src="/blog/images/scid-web-workbench.png"
+      alt="scid-web running in dark mode against the 13.5M-game LumbrasGigaBase_OTB database, showing the Sicilian Najdorf with Carlsen vs Grischuk loaded, live Stockfish 19 MultiPV analysis, Opening Tree with win/draw/loss bars, and position-filtered master games"
+      width="1640"
+      height="940"
+      loading="lazy"
+    />
+  </a>
+  <figcaption>
+    <code>scid-web</code> browsing the 13.5M-game <code>LumbrasGigaBase_OTB</code> database (read-only) with live 3-PV Stockfish 19 analysis, Opening Tree stats (427k Sicilian Najdorf games), and position-filtered GM games. Click to view full size.
+  </figcaption>
+</figure>
 
 ---
 
@@ -226,6 +237,7 @@ None of this glue or UI work would exist without the decades of effort behind th
 
 ## Changelog
 
+- **2026-12-12:** Added a live screenshot of `scid-web` running against `LumbrasGigaBase_OTB` (13.5M games) with Opening Tree, position-filtered GM games, and live Stockfish 19 MultiPV analysis.
 - **2026-12-12:** Switched the single-writer architecture diagram from horizontal (`LR`) to vertical (`TD`) for crisper readability.
 - **2026-12-12:** Added Maia Chess (CSSLab), LumbrasGigaBase, Syzygy Tablebases, `python-chess`, and Tailscale to Acknowledgments.
 - **2026-12-12:** Added the Stockfish team and Fishtest community to Acknowledgments.
