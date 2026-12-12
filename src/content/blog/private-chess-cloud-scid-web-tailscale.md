@@ -45,15 +45,15 @@ A SCID5 database isn't a single file — it's a tightly coupled trio (`.si5` ind
 Instead, I use a **single-writer + read-only mirror** model:
 
 ```mermaid
-flowchart LR
-    Workstation["Desktop Workstation\n(Sole Writer)\nscidCommunity / SCID\n~/chess/scid/databases/"]
-    Server["Always-On Home Server\nscid-web --read-only\n+ LumbrasGigaBase (13.5M)\n+ Stockfish 19 & Syzygy"]
+flowchart TD
+    Workstation["Desktop Workstation (Sole Writer)\nscidCommunity / SCID · ~/chess/scid/databases/"]
+    Server["Always-On Home Server\nscid-web --read-only · LumbrasGigaBase (13.5M)\nStockfish 19 + 3-4-5 Syzygy"]
     Devices["Laptop / Tablet / Phone\nBrowser via HTTPS"]
     Backup["Off-Site Backup Host\n(Daily rsync)"]
 
     Workstation -->|"one-way rsync\n(excluding *.lock)"| Server
-    Server -->|"tailscale serve\n--https=8780"| Devices
     Workstation -->|"safe backup\n(skips if SCID open)"| Backup
+    Server -->|"tailscale serve\n--https=8780"| Devices
 ```
 
 - **Workstation (sole writer):** All personal databases (`otb_master`, `online_blitz`, `online_rapid`, `online_classical`, `my_blunders`, `repertoire_white`, `repertoire_black`) are edited and rebuilt here.
@@ -226,6 +226,7 @@ None of this glue or UI work would exist without the decades of effort behind th
 
 ## Changelog
 
+- **2026-12-12:** Switched the single-writer architecture diagram from horizontal (`LR`) to vertical (`TD`) for crisper readability.
 - **2026-12-12:** Added Maia Chess (CSSLab), LumbrasGigaBase, Syzygy Tablebases, `python-chess`, and Tailscale to Acknowledgments.
 - **2026-12-12:** Added the Stockfish team and Fishtest community to Acknowledgments.
 - **2026-12-12:** Initial publication for `scidCommunity 5.1.4.89` (`scid-web` + Tailscale Serve single-writer setup).
