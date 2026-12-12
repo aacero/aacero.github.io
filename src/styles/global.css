@@ -102,8 +102,6 @@ a:hover {
 
 .site-brand-icon {
   border-radius: 6px;
-  border: 1px solid var(--border);
-  background: #ffffff;
   flex-shrink: 0;
 }
 
