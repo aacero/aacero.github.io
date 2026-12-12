@@ -9,8 +9,9 @@ export async function GET(context: APIContext) {
   ).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 
   return rss({
-    title: 'Tony Acero — Blog',
-    description: 'Notes on self-hosted chess tooling, open-source databases, Linux, and local AI workflows.',
+    title: "The Lapsed Academic's Workbench",
+    description:
+      'Practical notes on self-hosted chess tooling, Linux, astronomy, and local-first software — by Tony Acero.',
     site: context.site!,
     items: posts.map((post) => ({
       title: post.data.title,

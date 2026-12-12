@@ -32,11 +32,12 @@ const currentPath = Astro.url.pathname;
     <meta name="color-scheme" content="light dark" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <link rel="icon" type="image/png" href="/blog/favicon.png" />
     <link rel="canonical" href={canonicalURL} />
     <link
       rel="alternate"
       type="application/rss+xml"
-      title="Tony Acero — Blog"
+      title="The Lapsed Academic's Workbench"
       href={new URL('/blog/rss.xml', Astro.site)}
     />
 
@@ -67,7 +68,10 @@ const currentPath = Astro.url.pathname;
   <body>
     <header class="site-header">
       <div class="site-header-inner">
-        <a class="site-brand" href="/blog/">Tony Acero</a>
+        <a class="site-brand" href="/blog/">
+          <img class="site-brand-icon" src="/blog/owl-avatar.png" alt="" width="28" height="28" />
+          <span>The Lapsed Academic's Workbench</span>
+        </a>
         <nav class="site-nav" aria-label="Primary">
           <a href="/blog/" aria-current={currentPath === '/blog/' ? 'page' : undefined}>Blog</a>
           <a href="https://aacero.github.io/sky-oracle/">SkyOracle</a>
@@ -92,7 +96,7 @@ const currentPath = Astro.url.pathname;
 
     <footer class="site-footer">
       <div class="site-footer-inner">
-        <span>© {new Date().getFullYear()} Tony Acero</span>
+        <span>© {new Date().getFullYear()} Tony Acero · The Lapsed Academic's Workbench</span>
         <span>
           <a href="/blog/rss.xml">RSS</a> · <a href="https://github.com/aacero">GitHub</a>
         </span>
