@@ -2,9 +2,9 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
-const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
-  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
-);
+const posts = (
+  await getCollection('blog', ({ data }) => import.meta.env.DEV || !data.draft)
+).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 
 const formatDate = (d: Date) =>
   d.toLocaleDateString('en-US', {
@@ -31,6 +31,7 @@ const formatDate = (d: Date) =>
       {posts.map((post) => (
         <li class="post-card">
           <div class="post-card-meta">
+            {post.data.draft && <span class="series-pill">Draft</span>}
             {post.data.series && (
               <span class="series-pill">
                 {post.data.series}{post.data.seriesOrder ? ` · Part ${post.data.seriesOrder}` : ''}
