@@ -216,6 +216,9 @@ None of this glue or UI work would exist without the decades of effort behind th
 - **Lichess:** For setting the gold standard for free, open-source chess — from studies and public APIs to **Chessground**, the open-source board library that powers `scid-web` directly.
 - **SCID & scidCommunity:** Shane Hudson for creating SCID, Fulvio Benini and the upstream maintainers for years of steady stewardship, and Hugh Whelan (`@whelanh`) and the `scidCommunity` contributors for welcoming `scid-web`, tightening it up, and shipping it across Windows, macOS, and Linux.
 - **Stockfish:** To the Stockfish team and Fishtest community for building the strongest chess engine in the world and keeping it free, open-source, and blazingly fast on ordinary home hardware.
+- **Maia Chess (CSSLab):** To the University of Toronto CSSLab team behind [Maia](https://www.maiachess.com/) / Maia3 for open human-like chess models that show what players at a given rating actually play, not just what a 3600-Elo engine prefers.
+- **LumbrasGigaBase & Syzygy Tablebases:** To [LumbrasGigaBase](https://lumbrasgigabase.com/) for curating massive, clean, free SCID5 reference databases, and to Ronald de Man for the Syzygy endgame tablebases.
+- **`python-chess` & Tailscale:** To Niklas Fiekas for [`python-chess`](https://python-chess.readthedocs.io/) (the backbone of almost every glue script and the OTB scoresheet solver in `chess-workbench`), and to [Tailscale](https://tailscale.com/) for making private tailnet HTTPS a one-line command.
 - **Blunderbase:** To [`philphilphil`](https://github.com/philphilphil/blunderbase) for building a genuinely thoughtful self-hosted analysis, Maia3, and MCP workbench that ties modern engine/human-move grading into a personal archive.
 - **Chess.com:** Even as a commercial platform, credit where it's due — their public game-archive API makes pulling your own games clean and painless, and their community (including daily Chess960 tournaments) is a big part of the archive feeding this pipeline.
 
@@ -223,6 +226,7 @@ None of this glue or UI work would exist without the decades of effort behind th
 
 ## Changelog
 
+- **2026-12-12:** Added Maia Chess (CSSLab), LumbrasGigaBase, Syzygy Tablebases, `python-chess`, and Tailscale to Acknowledgments.
 - **2026-12-12:** Added the Stockfish team and Fishtest community to Acknowledgments.
 - **2026-12-12:** Initial publication for `scidCommunity 5.1.4.89` (`scid-web` + Tailscale Serve single-writer setup).
 
