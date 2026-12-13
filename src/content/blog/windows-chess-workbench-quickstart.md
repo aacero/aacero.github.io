@@ -11,13 +11,31 @@ If you read [Part 1 of the Self-Hosted Chess Workbench series](/blog/private-che
 
 Both **[Blunderbase](https://github.com/philphilphil/blunderbase)** and **[scidCommunity](https://github.com/whelanh/scidCommunity)** ship one-click Windows installers. In about 30 minutes on any recent Windows 10/11 laptop, you can have:
 
-1. **Blunderbase** — Automatically downloads your Lichess & Chess.com games, analyzes them with Stockfish + Maia (a human-like move model), and highlights your worst blunders and opening leaks.
+1. **Blunderbase** — Automatically downloads your Lichess & Chess.com games, analyzes them with Stockfish (plus optional Maia human-move predictions), and highlights your worst blunders and opening leaks.
 2. **scidCommunity** — A fast desktop chess study studio for deep game review, opening trees across millions of master games, repertoire study, and built-in tactics/Woodpecker training.
 
 No subscriptions, no cloud limits, and full access to your laptop's CPU.
 
 > **One Important Windows 11 Tip Before You Start:**  
 > Create your chess folder directly inside your user profile — for example **`C:\Users\<YourName>\Chess\`** — **NOT** inside `Documents` or `Desktop`. Windows 11 syncs `Documents` and `Desktop` to OneDrive by default, and live cloud syncing can lock or corrupt multi-file SCID databases (`.si5`/`.sg5`/`.sn5`).
+
+---
+
+## Prep (3 min) — Create Folders & Download Stockfish Once
+
+Neither the Blunderbase Windows desktop installer nor `scidCommunity` bundles Stockfish (only Blunderbase's Docker image ships one). Downloading Stockfish once up front lets **both** apps point at the exact same binary.
+
+1. In File Explorer, create these folders outside OneDrive:
+
+```text
+C:\Users\<YourName>\Chess\
+├── databases\    (your own SCID games & repertoires)
+├── engines\      (Stockfish)
+└── reference\    (master reference database)
+```
+
+2. Go to [Stockfish Windows Downloads](https://stockfishchess.org/download/windows/) and download the **AVX2** build (works on virtually any Windows laptop made in the last 8+ years).
+3. Unzip it and drop `stockfish-windows-x86-64-avx2.exe` into `C:\Users\<YourName>\Chess\engines\`.
 
 ---
 
@@ -29,32 +47,26 @@ Start with **Blunderbase** — it's the quickest way to see your own games analy
    - Go to [Blunderbase's latest release on GitHub](https://github.com/philphilphil/blunderbase/releases/latest).
    - Download **`Blunderbase-…-Windows-x64-setup.exe`** and run it.
    - *(If Windows SmartScreen warns "Windows protected your PC," click **More info → Run anyway** — it's an unsigned open-source installer.)*
-2. **Connect your chess accounts:**
-   - Launch **Blunderbase**, pick a local password, and add your **Lichess** and/or **Chess.com** username.
-   - It will automatically pull your game history.
-3. **Run analysis:**
-   - Queue your recent games for Stockfish + Maia analysis. Once finished, you can browse opening win rates, filter by time control, and review your biggest win-probability drops.
+2. **Register Stockfish inside Blunderbase:**
+   - Launch **Blunderbase** and pick a local password.
+   - Open **Settings → Engines → Add an engine**.
+   - **Name:** `stockfish`
+   - **Path:** `C:\Users\<YourName>\Chess\engines\stockfish-windows-x86-64-avx2.exe`
+   - Set **Threads** to roughly half your CPU cores (for example `4` or `6`, keeping your laptop responsive and quiet) and **Hash** to `512` (MB), then click **Save changes**.
+   - *(Maia human-move predictions are an optional separate download you can add later on this same **Settings → Engines** page.)*
+3. **Connect your chess accounts & analyze:**
+   - Open **Library → Import**, enter your **Lichess** and/or **Chess.com** username, and click **Connect**.
+   - Blunderbase pulls your game history and queues Stockfish analysis automatically. Once finished, you can browse opening win rates, filter by time control, and review your biggest win-probability drops.
 
 *(For many players, Stage 1 alone is already a huge upgrade — feel free to use Blunderbase for a few days and come back for Stage 2 whenever you're ready.)*
 
 ---
 
-## Stage 2 — Deep Study Workbench: `scidCommunity` + Stockfish (15–20 min)
+## Stage 2 — Deep Study Workbench: `scidCommunity` (15–20 min)
 
 Add **scidCommunity** when you want a lightning-fast local database, opening trees across millions of master games, repertoire storage, and desktop-speed Stockfish analysis.
 
-### Step 1: Create Your Local Folder Layout
-
-In File Explorer, create these folders outside OneDrive:
-
-```text
-C:\Users\<YourName>\Chess\
-├── databases\    (your own games & repertoires)
-├── engines\      (Stockfish)
-└── reference\    (master reference database)
-```
-
-### Step 2: Install `scidCommunity`
+### Step 1: Install `scidCommunity`
 
 1. Go to [scidCommunity's latest release on GitHub](https://github.com/whelanh/scidCommunity/releases/latest).
 2. Download **`scidCommunity-…-windows-x64-setup-per-user.exe`** (doesn't require administrator privileges) and run it.
@@ -62,20 +74,15 @@ C:\Users\<YourName>\Chess\
 3. Launch **scidCommunity** from the Start Menu.
    - *Tip:* Prefer dark mode? Switch under **Options → Theme**.
 
-### Step 3: Add Native Desktop Stockfish
+### Step 2: Point `scidCommunity` at Your Stockfish Binary
 
-1. Go to [Stockfish Windows Downloads](https://stockfishchess.org/download/windows/).
-2. Download the **AVX2** build (works on virtually any Windows laptop made in the last 8+ years).
-3. Unzip it and drop `stockfish-windows-x86-64-avx2.exe` into `C:\Users\<YourName>\Chess\engines\`.
-4. Inside **scidCommunity**:
-   - Open **Tools → Analysis Engines → New**
-   - **Name:** `Stockfish`
-   - **Command:** Browse to `C:\Users\<YourName>\Chess\engines\stockfish-windows-x86-64-avx2.exe`
-   - **Protocol:** `UCI`
-   - Click **Configure UCI Options** and set **Threads** to roughly half your CPU cores (for example `4` or `6`, keeping your laptop responsive and quiet) and **Hash** to `512` (MB).
-   - Click **OK** to save.
+1. Inside **scidCommunity**, open **Tools → Analysis Engines → New**
+2. **Name:** `Stockfish`
+3. **Command:** Browse to `C:\Users\<YourName>\Chess\engines\stockfish-windows-x86-64-avx2.exe` (the same file from Prep)
+4. **Protocol:** `UCI`
+5. Click **Configure UCI Options**, set **Threads** to roughly half your CPU cores (`4` or `6`) and **Hash** to `512` (MB), and click **OK**.
 
-### Step 4: Create Your First Personal Database
+### Step 3: Create Your First Personal Database
 
 1. In `scidCommunity`, click **File → New…**, navigate to `C:\Users\<YourName>\Chess\databases\`, and name it `my_games`.
    - SCID creates a coupled trio of files (`my_games.si5`, `my_games.sg5`, `my_games.sn5`) — always keep all three together.
@@ -84,7 +91,7 @@ C:\Users\<YourName>\Chess\
    - In `scidCommunity`, click **Database → Import File(s) of PGN Games…** and choose the `.pgn` file.
    - *(As your collection grows, splitting into separate databases like `online_rapid`, `otb_games`, `repertoire_white`, `repertoire_black`, and `my_blunders` keeps everything tidy.)*
 
-### Step 5: Add a Free Master Reference Database (Optional, Recommended)
+### Step 4: Add a Free Master Reference Database (Optional, Recommended)
 
 Want an instant Opening Tree across millions of over-the-board master games?
 
@@ -108,6 +115,7 @@ Want an instant Opening Tree across millions of over-the-board master games?
 
 Once you're comfortable with the desktop workflow, you can level it up piece by piece:
 
+- **Maia Human-Move Model (in Blunderbase):** Add Maia weights under **Settings → Engines** to see what human opponents at your rating actually play alongside Stockfish's objective eval.
 - **Endgame Tablebases:** Download the 3–4–5 piece Syzygy tablebases (~1 GB) and point Stockfish's `SyzygyPath` UCI option at the folder for instant, mathematically perfect endgame evaluations.
 - **Phone/Tablet Access & Automation:** When you want to reach your databases from the couch or on the road — or automate weekly game syncs and blunder drills — check out the full 4-part **[Self-Hosted Chess Workbench](/blog/private-chess-cloud-scid-web-tailscale/)** series and the companion **[aacero/chess-workbench](https://github.com/aacero/chess-workbench)** repository (where a copy of this guide also lives at [`docs/windows-quickstart.md`](https://github.com/aacero/chess-workbench/blob/main/docs/windows-quickstart.md)).
 
@@ -115,4 +123,5 @@ Once you're comfortable with the desktop workflow, you can level it up piece by 
 
 ## Changelog
 
+- **2026-12-12:** Moved Stockfish download into a shared Prep step before Blunderbase (since Blunderbase's Windows desktop installer does not bundle Stockfish or Maia) and added exact **Settings → Engines** instructions.
 - **2026-12-12:** Initial publication of the Windows 10/11 quickstart guide (Blunderbase desktop + `scidCommunity 5.1.4.89` + Stockfish + LumbrasGigaBase).
