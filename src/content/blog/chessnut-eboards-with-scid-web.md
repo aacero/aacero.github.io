@@ -93,8 +93,20 @@ If you have a laptop, desktop, or tablet beside the board, **Chessnut WebSocket*
 3. **Keep that Chessnut WebSocket screen visible on the Evo.** The Evo shuts down its `:8888` server the moment you switch away from the app.
 4. On your computer's browser, open `scid-web`, click **Board**, type the IP shown on the Evo (just `192.168.1.50` is fine — `ws://` and `:8888` are filled in automatically), and click **Connect Evo**.
 
-> **The HTTPS Mixed-Content Rule:**  
-> Modern browsers block an `https://` web page from opening an unencrypted `ws://` connection to another IP on your network. If you're connecting to an Evo over LAN or Tailscale, open `scid-web` locally at **`http://127.0.0.1:8780`** (which browsers allow to talk to `ws://<evo-ip>:8888`), or put a `wss://` TLS proxy in front of the Evo. `scid-web` will warn you right inside the popover if your browser is about to block the connection.
+> **The HTTPS Mixed-Content Rule (and the 2-Line Tailscale `wss://` Fix):**  
+> Modern browsers block an `https://` web page from opening an unencrypted `ws://` connection to another IP on your network. If you're connecting to an Evo over LAN or Tailscale, you have two clean options:
+> - **Local `scid-web`:** Open `scid-web` at **`http://127.0.0.1:8780`**, which browsers allow to connect directly to `ws://<evo-ip>:8888`.
+> - **Remote HTTPS `scid-web` over Tailscale:** Forward loopback `:8889` on your Tailscale host to the Evo and let `tailscale serve` terminate TLS for `wss://`:
+>
+> ```bash
+> # On your Tailscale host (e.g. as a tiny systemd user service)
+> socat TCP-LISTEN:8889,bind=127.0.0.1,reuseaddr,fork TCP:<evo-tailscale-ip>:8888
+>
+> # Expose it privately over TLS to your tailnet
+> tailscale serve --bg --https=8889 http://127.0.0.1:8889
+> ```
+>
+> Then connect in `scid-web` using the full Tailscale FQDN — **`wss://mybox.tailnet-name.ts.net:8889`** (saved in `localStorage` after the first connect; the full FQDN is required so the browser matches Tailscale's TLS certificate). This works from *any* laptop, tablet, or phone on your tailnet.
 
 #### Evo RGB LED Color Legend
 
