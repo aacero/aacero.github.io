@@ -1,6 +1,6 @@
 # aacero.github.io
 
-Personal GitHub Pages site built with [Astro](https://astro.build/).
+Personal GitHub Pages site and blog — **[The Lapsed Academic's Workbench](https://aacero.github.io/blog/)** — built with [Astro](https://astro.build/).
 
 - `/` redirects to [SkyOracle](https://aacero.github.io/sky-oracle/) (`public/index.html`)
 - `/.well-known/assetlinks.json` is preserved verbatim from `public/.well-known/assetlinks.json`
