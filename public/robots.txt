@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://aacero.github.io/blog/sitemap.xml
+Sitemap: https://aacero.github.io/sky-oracle/sitemap.xml
