@@ -20,6 +20,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      urls: ${{ steps.sitemap_urls.outputs.urls }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -32,6 +34,16 @@ jobs:
         run: npm ci
       - name: Build site
         run: npm run build
+      - name: Extract sitemap URLs
+        id: sitemap_urls
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, xml.etree.ElementTree as ET
+          tree = ET.parse("dist/blog/sitemap.xml")
+          ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+          urls = [el.text.strip() for el in tree.findall(".//sm:loc", ns) if el.text]
+          print("urls=" + json.dumps(urls))
+          PY
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
@@ -47,3 +59,49 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Notify IndexNow
+        continue-on-error: true
+        env:
+          INDEXNOW_KEY: 2a2ef37bd5e59c188eee6f83f7311ce7
+          SITEMAP_URLS: ${{ needs.build.outputs.urls }}
+        run: |
+          python3 - <<'PY'
+          import json, os, time, urllib.request, urllib.error
+
+          key = os.environ["INDEXNOW_KEY"]
+          urls = json.loads(os.environ.get("SITEMAP_URLS", "[]"))
+          if not urls:
+              print("No URLs in sitemap; skipping IndexNow.")
+              raise SystemExit(0)
+
+          key_url = f"https://aacero.github.io/{key}.txt"
+          for attempt in range(1, 7):
+              try:
+                  with urllib.request.urlopen(key_url, timeout=10) as resp:
+                      if resp.status == 200 and resp.read().decode().strip() == key:
+                          break
+              except Exception:
+                  pass
+              time.sleep(5)
+
+          payload = json.dumps({
+              "host": "aacero.github.io",
+              "key": key,
+              "keyLocation": key_url,
+              "urlList": urls,
+          }).encode("utf-8")
+
+          req = urllib.request.Request(
+              "https://api.indexnow.org/indexnow",
+              data=payload,
+              headers={"Content-Type": "application/json; charset=utf-8"},
+              method="POST",
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=15) as resp:
+                  print(f"IndexNow accepted {len(urls)} URLs (HTTP {resp.status})")
+          except urllib.error.HTTPError as e:
+              body = e.read().decode("utf-8", errors="replace")
+              print(f"IndexNow returned HTTP {e.code}: {body}")
+              raise
+          PY

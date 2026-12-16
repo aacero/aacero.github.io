@@ -21,6 +21,24 @@ const formatDate = (d: Date) =>
     day: 'numeric',
     timeZone: 'UTC',
   });
+const postUrl = new URL(`/blog/${post.id}/`, Astro.site).toString();
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: title,
+  description,
+  url: postUrl,
+  mainEntityOfPage: { '@type': 'WebPage', '@id': postUrl },
+  datePublished: pubDate.toISOString(),
+  dateModified: (updatedDate ?? pubDate).toISOString(),
+  author: {
+    '@type': 'Person',
+    name: 'Tony Acero',
+    url: 'https://github.com/aacero',
+  },
+  ...(tags.length > 0 ? { keywords: tags.join(', ') } : {}),
+  ...(heroImage ? { image: new URL(heroImage, Astro.site).toString() } : {}),
+};
 ---
 
 <BaseLayout
@@ -28,7 +46,9 @@ const formatDate = (d: Date) =>
   description={description}
   ogType="article"
   pubDate={pubDate}
+  updatedDate={updatedDate}
   heroImage={heroImage}
+  jsonLd={jsonLd}
 >
   <article>
     <header class="post-header">

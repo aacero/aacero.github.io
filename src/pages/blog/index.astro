@@ -17,11 +17,26 @@ const formatDate = (d: Date) =>
     day: 'numeric',
     timeZone: 'UTC',
   });
+const blogUrl = new URL('/blog/', Astro.site).toString();
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Blog',
+  name: "The Lapsed Academic's Workbench",
+  description:
+    'Practical notes on self-hosted chess tooling, Linux, astronomy, and local-first software — by Tony Acero.',
+  url: blogUrl,
+  author: {
+    '@type': 'Person',
+    name: 'Tony Acero',
+    url: 'https://github.com/aacero',
+  },
+};
 ---
 
 <BaseLayout
   title="The Lapsed Academic's Workbench"
   description="Practical notes on self-hosted chess tooling, Linux, astronomy, and local-first software — by Tony Acero."
+  jsonLd={jsonLd}
 >
   <section class="blog-intro">
     <h1>The Lapsed Academic's Workbench</h1>

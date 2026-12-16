@@ -4,7 +4,9 @@ Personal GitHub Pages site built with [Astro](https://astro.build/).
 
 - `/` redirects to [SkyOracle](https://aacero.github.io/sky-oracle/) (`public/index.html`)
 - `/.well-known/assetlinks.json` is preserved verbatim from `public/.well-known/assetlinks.json`
-- `/blog/` serves the Markdown blog (with Shiki dual-theme syntax highlighting, lazy Mermaid diagrams, series navigation, and `/blog/rss.xml`)
+- `/robots.txt` points crawlers to `/blog/sitemap.xml`
+- `/blog/` serves the Markdown blog (with Shiki dual-theme syntax highlighting, lazy Mermaid diagrams, series navigation, JSON-LD structured data, `/blog/rss.xml`, and `/blog/sitemap.xml`)
+- Post-deploy GitHub Actions notifies IndexNow (`api.indexnow.org`) with the published URLs in `/blog/sitemap.xml`
 
 ## Writing a New Post
 
