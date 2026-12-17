@@ -1,6 +1,17 @@
-# aacero.github.io
+<div align="center">
+  <a href="https://aacero.github.io/blog/">
+    <img src="docs/media/la-owl.png" alt="The Lapsed Academic's Workbench" width="200">
+  </a>
 
-Personal GitHub Pages site and blog — **[The Lapsed Academic's Workbench](https://aacero.github.io/blog/)** — built with [Astro](https://astro.build/).
+  <h1>aacero.github.io</h1>
+
+  <p>Personal GitHub Pages site and blog — <strong><a href="https://aacero.github.io/blog/">The Lapsed Academic's Workbench</a></strong> — built with <a href="https://astro.build/">Astro</a>.</p>
+
+  <p>
+    <a href="https://aacero.github.io/blog/"><img src="https://img.shields.io/badge/Blog-The%20Lapsed%20Academic's%20Workbench-58a6ff" alt="Blog"></a>
+    <a href="https://astro.build/"><img src="https://img.shields.io/badge/Built%20with-Astro-a371f7" alt="Built with Astro"></a>
+  </p>
+</div>
 
 - `/` redirects to [SkyOracle](https://aacero.github.io/sky-oracle/) (`public/index.html`)
 - `/.well-known/assetlinks.json` is preserved verbatim from `public/.well-known/assetlinks.json`
