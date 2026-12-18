@@ -4,7 +4,7 @@ description: "How agy-connector pairs a local-first Chrome MV3 extension with a 
 pubDate: 2026-12-18
 tags: ["agy", "chrome-extension", "mcp", "scid-web", "local-first", "testing"]
 repoUrl: "https://github.com/aacero/agy-connector"
-draft: true
+draft: false
 ---
 
 While building features for [`scid-web`](/blog/private-chess-cloud-scid-web-tailscale/) inside `scidCommunity` — from [spoiler-free Quiz mode](/blog/turning-your-blunders-into-daily-drills/) and dockable engine panes to keyboard shortcuts like the random-game die button (`r`) — I kept running into the same friction during interactive testing.
