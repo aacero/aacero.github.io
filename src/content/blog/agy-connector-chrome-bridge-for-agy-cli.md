@@ -1,22 +1,32 @@
 ---
-title: "Driving Real Chrome Tabs From agy CLI: Building agy-connector for Stateful scid-web Testing"
-description: "How agy-connector pairs a local-first Chrome MV3 extension with a native agy CLI plugin (MCP + PreToolUse HMAC scoping) so terminal agents can inspect and test live signed-in tabs like scid-web without throwaway headless browsers."
+title: "Driving Real Chrome Tabs From agy CLI: Building agy-connector for Stateful Web App Testing"
+description: "How agy-connector pairs a local-first Chrome MV3 extension with a native agy CLI plugin (MCP + PreToolUse HMAC scoping) so terminal agents can inspect and test live signed-in Chrome tabs without throwaway headless browsers."
 pubDate: 2026-12-18
 tags: ["agy", "chrome-extension", "mcp", "scid-web", "local-first", "testing"]
 repoUrl: "https://github.com/aacero/agy-connector"
 draft: false
 ---
 
-While building features for [`scid-web`](/blog/private-chess-cloud-scid-web-tailscale/) inside `scidCommunity` — from [spoiler-free Quiz mode](/blog/turning-your-blunders-into-daily-drills/) and dockable engine panes to keyboard shortcuts like the random-game die button (`r`) — I kept running into the same friction during interactive testing.
+When you're iterating on a stateful web app from a terminal with **`agy` CLI**, interactive browser testing gets awkward fast.
 
-Unit scripts catch pure logic bugs, and headless Playwright suites are great for CI, but when you're actively iterating in a terminal with **`agy` CLI**, you want the agent to look at *the actual `scid-web` tab you already have open*: the one already connected to your real local or Tailscale SCID database, with your dock layout, open drill deck, and browser session intact.
+Unit tests catch pure logic bugs, and Playwright is great for CI, but during live development you usually want your terminal agent to inspect *the actual Chrome tab you already have open* — already signed in, already authenticated over Tailscale or OAuth, already holding your local database, dock layout, and UI state. Unlike the desktop Antigravity IDE (which ships its own built-in browser subagent), `agy` CLI in the terminal has no bridge to your daily Chrome profile. And conventional browser automation tools pull in the wrong direction on both ends:
 
-Standard browser automation tools pull in the wrong direction on both ends:
-
-- **Throwaway headless profiles** start cold every run, losing your open database, layout state, and signed-in sessions.
+- **Throwaway headless profiles** start cold every run, losing your open workspace state and signed-in sessions.
 - **Unscoped browser bridges** guess "whichever tab is currently focused," which is a recipe for an agent clicking around in the wrong window when you have two or three `agy` terminals running in parallel.
 
-I had been watching **[Hermes Connector](https://github.com/CorsenAI/hermes-connector)** by Corsen AI solve this cleanly for Hermes Agent: a local-first Chrome extension and authenticated loopback broker where you explicitly attach specific Chrome tabs to a specific agent session. I wanted that exact workflow for **`agy` CLI**, so I built **[`agy-connector`](https://github.com/aacero/agy-connector)**.
+My own breaking point was testing [`scid-web`](/blog/private-chess-cloud-scid-web-tailscale/) inside `scidCommunity` — a stateful browser chess workbench backed by a 13.5M-game local database, native Stockfish 19 analysis panes, and [spoiler-free blunder drills](/blog/turning-your-blunders-into-daily-drills/). I had seen **[Hermes Connector](https://github.com/CorsenAI/hermes-connector)** by Corsen AI solve this cleanly for Hermes Agent via a local-first Chrome extension and authenticated loopback broker. I wanted that exact workflow for **`agy` CLI**, so I built **[`agy-connector`](https://github.com/aacero/agy-connector)**.
+
+---
+
+## Live Demo: `agy` CLI Driving a Real `scid-web` Tab
+
+Once the `scid-web` tab is explicitly attached in the Chrome side panel, a single prompt in the terminal drives the live browser end to end:
+
+> *"Check the attached `scid-web` tab, switch to a clean 2-column layout, play `1. e4` from the 13.5M Opening Tree, load a Sicilian Najdorf PGN and filter the database, open Kasparov vs. Anand at `16. Bxg6` with Stockfish 19 3PV running, then switch to `my_blunders`, enable Quiz mode, press `r` for a random drill, trigger a Hint arrow, and reveal the commentary."*
+
+![Agy Connector driving a live scid-web Chrome tab from agy CLI — synced MCP tool calls on the left, attached browser viewport on the right](/blog/images/agy-connector-scid-web.gif)
+
+Every action runs against that exact attached Chrome tab (notice the subtle blue `agy-connector` border pulsing around the viewport), while every other tab — and every other `agy` terminal — stays completely isolated.
 
 ---
 
@@ -40,7 +50,16 @@ flowchart TD
     Ext -->|"scoped actions only"| Tab
 ```
 
-The whole companion side — RFC 6455 WebSocket server/client, MCP JSON-RPC 2.0 stdio server, SQLite conversation discovery, and `PreToolUse` hook — is **pure Python 3.10+ stdlib** with zero `pip` packages or virtual environments to break. The Chrome extension is plain Manifest V3 ES modules with no build step required.
+The entire companion — RFC 6455 WebSocket server/client, MCP JSON-RPC 2.0 stdio server, SQLite conversation reader, and `PreToolUse` hook — is **pure Python 3.10+ stdlib** with zero `pip` packages or virtual environments to break. The Chrome extension is plain Manifest V3 ES modules with no build step required.
+
+### The 17 `bridge_*` MCP Tools
+
+Rather than dumping raw DevTools internals into the model's context, the MCP server exposes a compact, explicit browser surface:
+
+- **Status & inspection:** `bridge_status` (broker link + exact attached tabs for this conversation), `bridge_snapshot` (accessibility tree with stable `[ref_N]` handles), `bridge_read` (visible page text), `bridge_current_url` (sanitized URL & title), `bridge_find` (search visible text & scroll to first match), and `bridge_screenshot` (native MCP `image/png` block).
+- **Interaction:** `bridge_click`, `bridge_type` (with optional form submit), `bridge_key` (keys and modifier combos like `r`, `Escape`, `Control+a`), `bridge_hover`, `bridge_select` (native `<select>` by value or label), `bridge_drag`, and `bridge_scroll`.
+- **Navigation & timing:** `bridge_open` (`http`/`https` only), `bridge_nav` (`back` / `forward` / `reload`), and `bridge_wait` (bounded `0..15000` ms).
+- **Scoped tab management:** `bridge_tab` (`list` / `new` / `switch` / `close`) — strictly limited to tabs attached to the calling conversation, with newly opened tabs automatically inheriting that scope.
 
 ---
 
@@ -48,39 +67,30 @@ The whole companion side — RFC 6455 WebSocket server/client, MCP JSON-RPC 2.0 
 
 Porting the idea from Hermes Agent to `agy` CLI surfaced one interesting design problem right away.
 
-Hermes's Python plugin API passes `session_id` directly into every tool handler call. In **`agy` CLI**, tools are exposed via **MCP**, and a single MCP server process can outlive one conversation (through `/resume`, subagents, or a shared `agy server`). Worse, you obviously cannot just add a `conversation_id` tool argument and ask the model to fill it in — a hallucinated or spoofed ID would break per-conversation isolation.
+Hermes's Python plugin API passes `session_id` directly into every tool handler call. In **`agy` CLI**, tools are exposed via **MCP**, and a single MCP server process can outlive one conversation (through `/resume`, subagents, or a shared `agy server`). Worse, you cannot just add a `conversation_id` parameter and trust the model to fill it in — a hallucinated or mismatched ID would break per-conversation isolation.
 
 `agy`'s native plugin bundle (`plugin.json` + `mcp_config.json` + `hooks.json`) gives a clean cryptographic solution:
 
 1. **Intercept at `PreToolUse`:** `hooks.json` registers a fast `PreToolUse` command hook (`hooks/scope_bind.py`) matching `call_mcp_tool|mcp_agy-connector_.*`. Right before any `agy-connector` tool executes (whether loaded eagerly or via lazy `call_mcp_tool`), `agy` passes the authoritative `conversationId` to the hook on `stdin`.
-2. **Mint a single-use HMAC scope token:** Using the local `0600` pairing secret stored in `~/.gemini/agy-connector/credentials.json`, the hook computes:
-   ```text
-   <conversationId>.<timestamp>.<nonce>.HMAC-SHA256(secret, "scope:<conversationId>:<toolName>:<ts>:<nonce>")
-   ```
-   and injects it into the tool arguments via `PreToolUse`'s `overwrite` field (overwriting anything the model might have supplied).
-3. **Verify and fail closed in the MCP server:** `mcp_server.py` checks the HMAC signature, timestamp window, exact tool name binding, and a bounded single-use nonce table before stripping `_agy_scope` and forwarding the action to the broker. Missing, forged, expired, or replayed tokens fail closed immediately.
+2. **Mint a single-use HMAC scope token:** Using the local `0600` pairing secret stored in `~/.gemini/agy-connector/credentials.json`, the hook computes `<conversationId>.<timestamp>.<nonce>.HMAC-SHA256(secret, "scope:<conversationId>:<toolName>:<ts>:<nonce>")` and injects it into the tool arguments via `PreToolUse`'s `overwrite` field (overwriting anything the model might have supplied).
+3. **Verify and fail closed in the MCP server:** `mcp_server.py` checks the HMAC signature, timestamp window, exact tool-name binding, and a bounded single-use nonce table before stripping `_agy_scope` and forwarding the action to the broker. Missing, forged, expired, or replayed tokens fail closed immediately.
 
-Two nice bonuses fall out of using MCP instead of shelling out through `run_command`:
+**Threat model note:** In default unsandboxed `agy` sessions where the agent has full `run_command` shell access as your OS user, a compromised or prompt-injected agent could in principle read `~/.gemini/agy-connector/credentials.json` on disk. Under **`agy --sandbox`**, however, `credentials.json` is outside the workspace boundary while browser calls continue working over MCP stdio — turning the `PreToolUse` HMAC token from accidental-leakage protection into a hard cryptographic boundary.
 
-- **Works with `agy --sandbox`:** browser actions route over MCP stdio without punching holes in the terminal sandbox.
-- **Native vision on screenshots:** `bridge_screenshot` unpacks the PNG from Chrome and returns a native MCP `image` content block alongside JSON metadata, so `agy` can visually inspect layout issues, board orientation, or broken popovers directly.
+Using MCP also pays off ergonomically: `bridge_screenshot` unpacks the PNG from Chrome and returns a native MCP `image` content block alongside JSON metadata, so `agy` can inspect layout bugs, board orientation, or broken popovers directly without writing temporary files.
 
 ---
 
-## First Real Use Case: Interactive Testing in `scidCommunity` (`scid-web`)
+## Putting It to Work in `scidCommunity` (`scid-web`)
 
-My immediate motivation for building `agy-connector` was automating interactive UI verification in **`~/src/scidCommunity`** while working on `scid-web`.
+In day-to-day `scid-web` development, the workflow takes about ten seconds to wire up:
 
-Here is what the workflow looks like in practice:
-
-1. Start your local `scid-web` server (or open your live Tailscale `scid-web` tab) in your normal Chrome profile with your real database loaded (`my_blunders.si5`, reference DB, Stockfish pane, etc.).
-2. Open the **Agy Connector** side panel in Chrome (`Ctrl+Shift+A` / `Cmd+Shift+A`). The panel queries `~/.gemini/antigravity-cli/conversation_summaries.db` read-only over the paired loopback socket and lists your `agy` conversations with their workspace folder tag (`[scidCommunity]`) and live running dot.
+1. Open your local or Tailscale `scid-web` tab in Chrome with your real database loaded (`LumbrasGigaBase_OTB`, `my_blunders.si5`, Stockfish engine, etc.).
+2. Open the **Agy Connector** side panel (`Ctrl+Shift+A` / `Cmd+Shift+A`). The panel queries `~/.gemini/antigravity-cli/conversation_summaries.db` read-only over the paired loopback socket and lists your `agy` conversations with their workspace folder tag (`[scidCommunity]`) and live running dot. *(Pragmatic tradeoff: this relies on `agy` CLI's internal SQLite summary schema, which is undocumented — if an upstream `agy` release changes column names, `sessions.py` degrades cleanly and will just need a small query update.)*
 3. Select the active `scidCommunity` conversation and click **Attach current**.
-4. Back in the terminal, ask `agy` to exercise the UI directly. In the walkthrough below, `agy` drives an 8-step end-to-end check on a live `scid-web` tab: switching layouts, playing `1. e4` from the 13.5M-game Opening Tree, importing a Sicilian Najdorf PGN and filtering 13.5M games down to 427k, opening Kasparov vs. Anand (2021) at `16. Bxg6`, running native Stockfish 19 3PV analysis, then switching to `my_blunders`, toggling spoiler-free Quiz mode, pressing `r` for a random drill, requesting a Hint arrow, and revealing the Blunderbase Stockfish + Maia3 commentary:
+4. Continue working in your terminal: ask `agy` to verify a UI change, inspect snapshots, drive interactions, and grab screenshots on the live tab.
 
-![Agy Connector driving a live scid-web Chrome tab from agy CLI — synced MCP tool calls on the left, attached browser viewport on the right](/blog/images/agy-connector-scid-web.gif)
-
-Because every binding is scoped to a single `(profileId, conversationId)`, I can keep another `agy` terminal open in a completely different repo — either attached to a different Chrome tab or with no tab attached at all — and neither conversation can ever see or touch the other's browser tabs.
+Because every binding is scoped to a single `(profileId, conversationId)`, I can keep another `agy` terminal open in a completely different repo — either attached to a different Chrome tab or with no tab attached at all — and neither conversation can ever see or touch the other's browser state.
 
 ---
 
@@ -96,6 +106,8 @@ Giving a terminal agent control over a signed-in Chrome profile only feels comfo
 | **Multi-profile ownership** | Explicit attach in another Chrome profile sends `binding_revoked` to the previous profile; stale reconnect syncs cannot silently steal a scope back. |
 | **Page redaction** | Runs in Chrome's `ISOLATED` world; skips hidden DOM (`display:none`, `opacity:0`, `aria-hidden`), redacts password/card/OTP inputs, and scrubs tokens/JWTs/signatures from URLs. |
 | **Debugger transport** | `chrome.debugger` ("Trusted input" CDP mode) is **OFF** by default so Chrome's yellow debugging banner never appears unless you opt in. |
+
+**A note on untrusted pages:** DOM and URL redaction protects against accidental credential exfiltration, *not* indirect prompt injection embedded in visible page text. `agy-connector` is built for trusted local and self-hosted workbenches (like `scid-web`, local dev servers, and internal dashboards) — be selective before attaching arbitrary third-party tabs to an autonomous agent session.
 
 ---
 
@@ -146,4 +158,4 @@ python3 tests/run_all.py --e2e     # Full suite including live headless Chromium
 
 ## Changelog
 
-- **2026-12-18:** Initial publication introducing [`agy-connector`](https://github.com/aacero/agy-connector) (`v0.1.0`) and interactive `scid-web` testing from `agy` CLI.
+- **2026-12-18:** Initial publication introducing [`agy-connector`](https://github.com/aacero/agy-connector) (`v0.1.0`) and interactive `scid-web` testing from `agy` CLI; expanded with `agy` CLI vs. IDE browser framing, the 17-tool summary, `--sandbox` threat-model boundaries, SQLite schema coupling note, and untrusted-tab prompt-injection caveat.
