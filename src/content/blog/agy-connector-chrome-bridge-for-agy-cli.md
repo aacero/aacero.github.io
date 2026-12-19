@@ -35,11 +35,11 @@ Every action runs against that exact attached Chrome tab (notice the subtle blue
 ```mermaid
 flowchart TD
     Term["agy CLI Terminal Conversation\n(conversationId = UUID)"]
-    Hook["PreToolUse Hook (hooks/scope_bind.py)\nMints single-use HMAC _agy_scope token\nbound to (conversationId, toolName)"]
-    MCP["MCP Stdio Server (mcp_server.py)\nVerifies HMAC + replay protection\n17 bridge_* tools + native MCP images"]
-    Broker["Multiplexed Loopback Broker\n127.0.0.1:8769 (pure Python stdlib)\nMutual HMAC auth + exact scope routing"]
+    Hook["PreToolUse Hook (hooks/scope_bind.py)\nMints single-use HMAC _agy_scope token\n(local-only scopeSecret, bound to conv + tool)"]
+    MCP["MCP Stdio Server (mcp_server.py)\nVerifies HMAC + replay + untrusted-data framing\n17 bridge_* tools + redacted MCP PNG images"]
+    Broker["Multiplexed Loopback Broker\n127.0.0.1:8769 (pure Python stdlib)\nMutual HMAC auth + rate limiting + exact routing"]
     DB["conversation_summaries.db\n(read-only SQLite discovery)"]
-    Ext["Chrome MV3 Extension\nCompanion Side Panel + Isolated-World Actions\n+ Opt-In CDP Trusted Input"]
+    Ext["Chrome MV3 Extension\nSession-Only Bindings + Pause/Circuit Breaker\n+ Redacted Screenshots + Opt-In CDP"]
     Tab["Explicitly Attached Chrome Tab\n(e.g. live scid-web workbench)"]
 
     Term --> Hook
@@ -72,8 +72,8 @@ Hermes's Python plugin API passes `session_id` directly into every tool handler 
 `agy`'s native plugin bundle (`plugin.json` + `mcp_config.json` + `hooks.json`) gives a clean cryptographic solution:
 
 1. **Intercept at `PreToolUse`:** `hooks.json` registers a fast `PreToolUse` command hook (`hooks/scope_bind.py`) matching `call_mcp_tool|mcp_agy-connector_.*`. Right before any `agy-connector` tool executes (whether loaded eagerly or via lazy `call_mcp_tool`), `agy` passes the authoritative `conversationId` to the hook on `stdin`.
-2. **Mint a single-use HMAC scope token:** Using the local `0600` pairing secret stored in `~/.gemini/agy-connector/credentials.json`, the hook computes `<conversationId>.<timestamp>.<nonce>.HMAC-SHA256(secret, "scope:<conversationId>:<toolName>:<ts>:<nonce>")` and injects it into the tool arguments via `PreToolUse`'s `overwrite` field (overwriting anything the model might have supplied).
-3. **Verify and fail closed in the MCP server:** `mcp_server.py` checks the HMAC signature, timestamp window, exact tool-name binding, and a bounded single-use nonce table before stripping `_agy_scope` and forwarding the action to the broker. Missing, forged, expired, or replayed tokens fail closed immediately.
+2. **Mint a single-use HMAC scope token:** Using a dedicated local-only `scopeSecret` stored in `~/.gemini/agy-connector/credentials.json` (`0600`) — cryptographically separate from the `pairingCode` pasted into Chrome so the browser extension never holds the hook's signing key — the hook computes `<conversationId>.<timestamp>.<nonce>.HMAC-SHA256(scopeSecret, "scope:<conversationId>:<toolName>:<ts>:<nonce>")` and injects it into the tool arguments via `PreToolUse`'s `overwrite` field (overwriting anything the model might have supplied).
+3. **Verify and fail closed in the MCP server:** `mcp_server.py` checks the HMAC signature, timestamp window, exact tool-name binding, and a bounded single-use nonce table before stripping `_agy_scope` and forwarding the action to the broker. Missing, forged, expired, or replayed tokens fail closed immediately. All browser-derived responses are then wrapped in randomized nonce-delimited `[BEGIN UNTRUSTED BROWSER DATA ...]` frames before returning to the model.
 
 **Threat model note:** In default unsandboxed `agy` sessions where the agent has full `run_command` shell access as your OS user, a compromised or prompt-injected agent could in principle read `~/.gemini/agy-connector/credentials.json` on disk. Under **`agy --sandbox`**, however, `credentials.json` is outside the workspace boundary while browser calls continue working over MCP stdio — turning the `PreToolUse` HMAC token from accidental-leakage protection into a hard cryptographic boundary.
 
@@ -94,20 +94,22 @@ Because every binding is scoped to a single `(profileId, conversationId)`, I can
 
 ---
 
-## Security Boundaries (Inherited From Hermes Connector v0.2.6)
+## Security Boundaries (`v0.2.0`)
 
-Giving a terminal agent control over a signed-in Chrome profile only feels comfortable when the boundaries are explicit and fail-closed:
+Giving a terminal agent control over a signed-in Chrome profile only feels comfortable when the boundaries are explicit and fail-closed. Building on the core model inherited from Hermes Connector v0.2.6, **`v0.2.0`** adds session-only tab persistence, fail-closed screenshot redaction, in-browser action guardrails, untrusted-data framing, and key separation:
 
 | Boundary | Enforcement |
 | --- | --- |
-| **Network exposure** | Loopback-only (`127.0.0.1:8769`); non-loopback hosts and web `Origin` headers are rejected at HTTP upgrade (`403`). |
-| **Authentication** | Role-bound mutual HMAC-SHA256 (`browser` vs. `agent`); pairing secret stays in `~/.gemini/agy-connector/credentials.json` (`0600`) and never travels on the wire. |
-| **Tab authority** | Explicit attachment only. Unbound conversations fail closed — never falling back to whichever tab was last focused. |
+| **Network exposure** | Loopback-only (`127.0.0.1:8769`); non-loopback hosts and web `Origin` headers are rejected at HTTP upgrade (`403`), backed by an unauthenticated connection cap (`32`) and per-peer auth rate limiter. |
+| **Authentication & key separation** | Role-bound mutual HMAC-SHA256 (`browser` vs. `agent`) using `pairingCode` (never transmitted on the wire, masked in extension UI), plus a separate local-only `scopeSecret` for `PreToolUse` scope tokens. Extension runtime messages enforce strict extension-page sender verification. |
+| **Session-only tab authority** | Explicit attachment only, persisted exclusively in `chrome.storage.session` (`TRUSTED_CONTEXTS`) so bindings clear automatically on browser restart and reused Chromium `tabId`s can never silently bind unrelated tabs. Unbound conversations fail closed. |
 | **Multi-profile ownership** | Explicit attach in another Chrome profile sends `binding_revoked` to the previous profile; stale reconnect syncs cannot silently steal a scope back. |
-| **Page redaction** | Runs in Chrome's `ISOLATED` world; skips hidden DOM (`display:none`, `opacity:0`, `aria-hidden`), redacts password/card/OTP inputs, and scrubs tokens/JWTs/signatures from URLs. |
+| **DOM, URL & screenshot redaction** | Runs in Chrome's `ISOLATED` world; skips hidden DOM, scrubs tokens/JWTs/signatures from URLs, omits clickable refs for password/payment/OTP inputs, blocks interaction on sensitive fields, and applies fail-closed `OffscreenCanvas` masking over sensitive inputs and embedded frames (`iframe`/`embed`/`object`) in `bridge_screenshot`. |
+| **Domain blocks & navigation lock** | Blocks `chrome://`, `file://`, extension pages, Chrome Web Store, and password-manager domains (`1password.com`, `bitwarden.com`, `lastpass.com`, `dashlane.com`, `keepassxc.org`, `passwords.google.com`) before and after navigation/history moves. Includes an optional **Same-origin lock** toggle in Settings. |
+| **Prompt injection & runaway loops** | Wraps browser-derived MCP outputs in randomized nonce-delimited `[BEGIN UNTRUSTED BROWSER DATA ...]` frames, adds a one-click **Pause / Kill switch** in the side panel (`OFF` badge), and trips a **30 actions/min circuit breaker** (auto-pausing and detaching CDP) on runaway loops. |
 | **Debugger transport** | `chrome.debugger` ("Trusted input" CDP mode) is **OFF** by default so Chrome's yellow debugging banner never appears unless you opt in. |
 
-**A note on untrusted pages:** DOM and URL redaction protects against accidental credential exfiltration, *not* indirect prompt injection embedded in visible page text. `agy-connector` is built for trusted local and self-hosted workbenches (like `scid-web`, local dev servers, and internal dashboards) — be selective before attaching arbitrary third-party tabs to an autonomous agent session.
+**A note on untrusted pages:** Even with `v0.2.0`'s nonce-delimited untrusted-data framing, password-manager blocklist, sensitive-field refusal, redacted screenshots, Pause switch, circuit breaker, and optional same-origin lock, prompt-injection defense is always defense-in-depth rather than an absolute guarantee. `agy-connector` is built primarily for trusted local and self-hosted workbenches (like `scid-web`, local dev servers, and internal dashboards) — keep the same-origin lock handy and be selective before attaching arbitrary third-party tabs.
 
 ---
 
@@ -158,4 +160,5 @@ python3 tests/run_all.py --e2e     # Full suite including live headless Chromium
 
 ## Changelog
 
+- **2026-12-19:** Updated for [`v0.2.0`](https://github.com/aacero/agy-connector/releases/tag/v0.2.0) security hardening: session-only tab bindings (`chrome.storage.session`), fail-closed `OffscreenCanvas` screenshot redaction, password-manager domain blocklist, sensitive-field action refusal, one-click Pause/Kill switch + 30 actions/min circuit breaker, optional same-origin navigation lock, nonce-delimited untrusted-content framing, dedicated local-only `scopeSecret` key separation, strict extension sender validation, and broker auth rate limiting.
 - **2026-12-18:** Initial publication introducing [`agy-connector`](https://github.com/aacero/agy-connector) (`v0.1.0`) and interactive `scid-web` testing from `agy` CLI; expanded with `agy` CLI vs. IDE browser framing, the 17-tool summary, `--sandbox` threat-model boundaries, SQLite schema coupling note, untrusted-tab caveat, and explicit upstream attribution to Corsen AI's Hermes Connector.
