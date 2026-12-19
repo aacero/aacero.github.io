@@ -14,7 +14,7 @@ Unit tests catch pure logic bugs, and Playwright is great for CI, but during liv
 - **Throwaway headless profiles** start cold every run, losing your open workspace state and signed-in sessions.
 - **Unscoped browser bridges** guess "whichever tab is currently focused," which is a recipe for an agent clicking around in the wrong window when you have two or three `agy` terminals running in parallel.
 
-My own breaking point was testing [`scid-web`](/blog/private-chess-cloud-scid-web-tailscale/) inside `scidCommunity` — a stateful browser chess workbench backed by a 13.5M-game local database, native Stockfish 19 analysis panes, and [spoiler-free blunder drills](/blog/turning-your-blunders-into-daily-drills/). I had seen **[Hermes Connector](https://github.com/CorsenAI/hermes-connector)** by Corsen AI solve this cleanly for Hermes Agent via a local-first Chrome extension and authenticated loopback broker. I wanted that exact workflow for **`agy` CLI**, so I built **[`agy-connector`](https://github.com/aacero/agy-connector)**.
+My own breaking point was testing [`scid-web`](/blog/private-chess-cloud-scid-web-tailscale/) inside `scidCommunity` — a stateful browser chess workbench backed by a 13.5M-game local database, native Stockfish 19 analysis panes, and [spoiler-free blunder drills](/blog/turning-your-blunders-into-daily-drills/). **[Corsen AI's Hermes Connector](https://github.com/CorsenAI/hermes-connector)** (MIT License) had already solved the hard parts of this problem cleanly for Hermes Agent: a local-first Chrome Manifest V3 extension with isolated-world DOM redaction, authorization-epoch race guards, opt-in CDP trusted input, and an authenticated loopback broker. Rather than reinvent their battle-tested browser security engine from scratch, I ported and adapted Hermes Connector for **`agy` CLI** as **[`agy-connector`](https://github.com/aacero/agy-connector)** — pairing Corsen AI's extension core and broker protocol with a new zero-dependency Python stdlib MCP server, `PreToolUse` HMAC scoping, and a companion-only side panel.
 
 ---
 
@@ -149,13 +149,13 @@ python3 tests/run_all.py --e2e     # Full suite including live headless Chromium
 
 ---
 
-## Acknowledgments
+## Credits & Acknowledgments
 
-- **[Corsen AI / Hermes Connector](https://github.com/CorsenAI/hermes-connector)** (MIT License) — `agy-connector` directly builds on the multiplexed loopback broker architecture, mutual HMAC protocol, companion session service, and Manifest V3 extension security hardening developed for Hermes Connector (through v0.2.6).
-- **[scidCommunity](https://github.com/whelanh/scidCommunity)** — for being the real-world, stateful browser workbench (`scid-web`) that motivated building this and served as its very first test target.
+- **[Corsen AI / Hermes Connector](https://github.com/CorsenAI/hermes-connector)** (MIT License, v0.2.4–v0.2.6) — **huge credit goes to Corsen AI**, whose architecture and browser security engineering make `agy-connector` possible. Specifically, `agy-connector` directly ports and adapts their Chrome MV3 extension core (`page-actions.js`, `cdp.js`, `bindings.js`, and `background.js`), their multiplexed loopback broker protocol, role-bound mutual HMAC challenge/response, cross-browser `binding_revoked` ownership transfer, companion session query pattern, and the 17 `bridge_*` tool shapes. What's newly written in `agy-connector` is the `agy`-native layer: the `PreToolUse` single-use HMAC scope-token bridge, pure-stdlib MCP JSON-RPC 2.0 server with native PNG image returns, pure-stdlib RFC 6455 WebSocket transport and broker/client rewrites, read-only `agy` SQLite session discovery, companion-only side panel UI, and zero-dependency headless Chromium E2E test suite.
+- **[scidCommunity](https://github.com/whelanh/scidCommunity)** — for being the real-world, stateful browser workbench (`scid-web`) that motivated porting this to `agy` CLI and served as its very first test target.
 
 ---
 
 ## Changelog
 
-- **2026-12-18:** Initial publication introducing [`agy-connector`](https://github.com/aacero/agy-connector) (`v0.1.0`) and interactive `scid-web` testing from `agy` CLI; expanded with `agy` CLI vs. IDE browser framing, the 17-tool summary, `--sandbox` threat-model boundaries, SQLite schema coupling note, and untrusted-tab prompt-injection caveat.
+- **2026-12-18:** Initial publication introducing [`agy-connector`](https://github.com/aacero/agy-connector) (`v0.1.0`) and interactive `scid-web` testing from `agy` CLI; expanded with `agy` CLI vs. IDE browser framing, the 17-tool summary, `--sandbox` threat-model boundaries, SQLite schema coupling note, untrusted-tab caveat, and explicit upstream attribution to Corsen AI's Hermes Connector.
