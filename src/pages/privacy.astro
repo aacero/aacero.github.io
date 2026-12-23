@@ -1,0 +1,54 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Privacy Policy — The Lapsed Academic's Workbench"
+  description="Privacy policy for personal Google API tools and this static site."
+  canonicalPath="/privacy/"
+>
+  <article>
+    <header class="post-header">
+      <h1>Privacy Policy</h1>
+      <p class="post-lead">Last updated: December 23, 2026</p>
+    </header>
+
+    <div class="prose">
+      <p>
+        This site (<strong>aacero.github.io</strong>) is a personal static blog. It does not run
+        user accounts, advertising, or third-party tracking scripts.
+      </p>
+
+      <h2>Personal Google API Tools</h2>
+      <p>
+        The Google OAuth application associated with this domain is a personal, single-user
+        integration operated by Tony Acero solely to access his own Google Drive and Gmail data
+        from local command-line tools (such as <code>rclone</code> and personal scripts).
+      </p>
+      <ul>
+        <li>
+          <strong>Data accessed:</strong> Only the Google Drive files and Gmail metadata/labels
+          explicitly requested by the owner's local tools.
+        </li>
+        <li>
+          <strong>Data storage:</strong> OAuth tokens and fetched data remain strictly on the
+          owner's local devices. No data is transmitted to external servers.
+        </li>
+        <li>
+          <strong>Data sharing:</strong> No Google user data is sold, transferred, or shared with
+          any third party.
+        </li>
+        <li>
+          <strong>Revocation:</strong> Access can be revoked at any time from the owner's
+          <a href="https://myaccount.google.com/permissions">Google Account permissions</a> page.
+        </li>
+      </ul>
+
+      <h2>Contact</h2>
+      <p>
+        For questions about this policy, contact
+        <a href="mailto:tony.acero@gmail.com">tony.acero@gmail.com</a>.
+      </p>
+    </div>
+  </article>
+</BaseLayout>
