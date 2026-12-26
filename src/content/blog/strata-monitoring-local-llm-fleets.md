@@ -169,5 +169,3 @@ Both repositories are MIT-licensed with signed releases and simulated Demo modes
 
 - **Terminal (`strata-tui` v0.4.0):** [`github.com/aacero/strata-tui`](https://github.com/aacero/strata-tui) — install with `uv tool install git+https://github.com/aacero/strata-tui.git` or try `uvx --from git+https://github.com/aacero/strata-tui.git strata-tui --demo`.
 - **Android (`strata-android` v0.2.1):** [`github.com/aacero/strata-android`](https://github.com/aacero/strata-android) — grab the latest signed APK (plus `.sha256` checksum) from [GitHub Releases](https://github.com/aacero/strata-android/releases/latest) or add it directly in **[Obtainium](https://github.com/ImranR98/Obtainium)** using the README badge.
-
-*(Spotting the small polish win in `v0.2.1`: while capturing the Fold8 screenshots for this post, I noticed the `llama-box` Node Detail status pill printed `⚡ GENERATING · GENERATING` when `state` and `phase` matched — fixed in `v0.2.1` right before cutting the release.)*
