@@ -40,22 +40,22 @@ And on a Samsung Galaxy Z Fold8 (unfolded, `2448×1848`), **`strata-android`** s
 Everything stays on your LAN or Tailnet — no cloud backend, no time-series database to babysit, and no analytics SDKs.
 
 ```mermaid
-flowchart LR
+flowchart TD
     subgraph Host["Inference Host (Linux / macOS)"]
-        Engine["Strata / llama.cpp\nvLLM / SGLang / Ollama"]
         Proxy["strata-job-proxy\n(optional, stdlib-only)\n/_strata/jobs"]
+        Engine["Strata / llama.cpp\nvLLM / SGLang / Ollama"]
         Agent["strata-gpu-agent\n(optional, stdlib-only)\n/gpu + /host"]
         Serve["tailscale serve\n(HTTPS MagicDNS certs)"]
+        Proxy --> Engine
+        Proxy --> Serve
+        Engine --> Serve
+        Agent --> Serve
     end
 
     TUI["strata-tui\n(Python Textual/Rich TUI\nhttp:// or https://)"]
     Android["strata-android\n(Kotlin + Jetpack Compose\nHTTPS-only + Keystore)"]
     Widget["Glance Widget &\nWorkManager Alerts"]
 
-    Proxy --> Engine
-    Proxy --> Serve
-    Engine --> Serve
-    Agent --> Serve
     Serve -->|"Tailnet / LAN"| TUI
     Serve -->|"Tailnet HTTPS"| Android
     Android --> Widget
